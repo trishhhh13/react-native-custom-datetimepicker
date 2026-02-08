@@ -1,19 +1,45 @@
-import React, { useEffect, useState } from "react";
-import { View, Text, Modal, TouchableOpacity } from "react-native";
+import { useEffect, useState } from "react";
+import { View, Text, Modal, TouchableOpacity, FlatList } from "react-native";
 import Svg, { Polyline } from "react-native-svg";
 import { WEEK, MONTHS } from "../utils/constants";
 
+interface DatePickerProps {
+  modalBackdropColor?: string;
+  modalVisible: boolean;
+  onClose?: () => void;
+  onApply?: (date: number) => void;
+  containerStyle?: any;
+  primaryColor?: string;
+  secondaryColor?: string;
+  selectedColor?: string;
+  selectedTextColor?: string;
+  buttonStyle?: any;
+  headerStyles?: any;
+}
 
-const DatePicker = ({ modalBackdropColor, modalVisible, onClose, onApply, containerStyle, primaryColor="black", secondaryColor="#ccc", selectedColor="black", selectedTextColor="white", buttonStyle, headerStyles }) => {
+const DatePicker = ({
+  modalBackdropColor,
+  modalVisible,
+  onClose,
+  onApply,
+  containerStyle,
+  primaryColor = "black",
+  secondaryColor = "#ccc",
+  selectedColor = "black",
+  selectedTextColor = "white",
+  buttonStyle,
+  headerStyles
+}: DatePickerProps) => {
 
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth());
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
-  const [selectedDate, setSelectedDate] = useState(new Date().getFullYear());
+  const [selectedDate, setSelectedDate] = useState(new Date().getDate());
   const [prevMonthCnt, setPrevMonthCnt] = useState(0);
   const [selected, setSelected] = useState(0);
   const [currMonthDaysCnt, setCurrMonthDaysCnt] = useState(0);
   
-  const [totalDays, setTotalDays] = useState([]);
+  const [totalDays, setTotalDays] = useState<number[]>([]);
+  const [showYearPicker, setShowYearPicker] = useState(false);
 
   useEffect(() => {
     const previousMonth = selectedMonth == 1 ? 11 : selectedMonth - 1;
@@ -33,7 +59,10 @@ const DatePicker = ({ modalBackdropColor, modalVisible, onClose, onApply, contai
     let todaysIndex = monthDays.indexOf(today);
     let allDays = [...prevMonthArr, ...monthDays];
     setSelected(todaysIndex + prevMonthArr.length)
-    setSelectedDate(allDays[todaysIndex + prevMonthArr.length]);
+    const selectedDateValue = allDays[todaysIndex + prevMonthArr.length];
+    if (selectedDateValue !== undefined) {
+      setSelectedDate(selectedDateValue);
+    }
     setCurrMonthDaysCnt(allDays.length);
     let i = 1;
     while (allDays.length < 42) {
@@ -51,10 +80,13 @@ const DatePicker = ({ modalBackdropColor, modalVisible, onClose, onApply, contai
     if (onClose) onClose();
   }
 
-  const selectDate = (index) => {
+  const selectDate = (index: number) => {
     if (!(prevMonthCnt <= index && index < currMonthDaysCnt)) return;
     setSelected(index);
-    setSelectedDate(totalDays[index]);
+    const dayValue = totalDays[index];
+    if (dayValue !== undefined) {
+      setSelectedDate(dayValue);
+    }
   }
 
   const updateYear = (moveAhead = false) => {
@@ -106,7 +138,9 @@ const DatePicker = ({ modalBackdropColor, modalVisible, onClose, onApply, contai
                 </Svg>
               </TouchableOpacity>
 
-              <Text style={{ color: primaryColor }}>{MONTHS[selectedMonth]} {selectedYear}</Text>
+              <TouchableOpacity activeOpacity={1} onPress={() => setShowYearPicker(true)}>
+                <Text style={{ color: primaryColor }}>{MONTHS[selectedMonth]} {selectedYear}</Text>
+              </TouchableOpacity>
 
               <TouchableOpacity onPress={() => updateMonth(true)} style={{ borderWidth: 0.4, borderRadius: 6, padding: 2, borderColor: secondaryColor, justifyContent: 'center', alignItems: 'center' }}>
                 <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={primaryColor} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
@@ -122,8 +156,32 @@ const DatePicker = ({ modalBackdropColor, modalVisible, onClose, onApply, contai
               </TouchableOpacity>
             </View>
           </View>
+
+          {showYearPicker && (
+             <View style={{position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: 'white', zIndex: 10, padding: 16, borderRadius: 16}}>
+                <Text style={[{ color: primaryColor, marginBottom: 16, textAlign: 'center', fontSize: 18, fontWeight: 'bold' }, headerStyles]}>Select Year</Text>
+                <FlatList
+                   style={{flex: 1}}
+                   data={Array.from({length: 201}, (_, index) => selectedYear - 100 + index)}
+                   initialScrollIndex={98}
+                   getItemLayout={(_data, index) => (
+                     {length: 60, offset: 60 * index, index}
+                   )}
+                   showsVerticalScrollIndicator={false}
+                   keyExtractor={(item) => item.toString()}
+                   renderItem={({item: year}) => (
+                      <TouchableOpacity style={{height: 50, justifyContent: 'center', alignItems: 'center', backgroundColor: 'transparent', borderRadius: 8, marginVertical: 5, marginHorizontal: 10}} onPress={() => {
+                        setSelectedYear(year);
+                        setShowYearPicker(false);
+                      }}>
+                           <Text style={{color:'black', fontSize: 16, fontWeight: year === selectedYear ? 'bold' : 'normal'}}>{year}</Text>
+                      </TouchableOpacity>
+                   )}
+                />
+             </View>
+          )}
           <View style={{ flexDirection: "row", marginHorizontal: 30 }}>
-            {WEEK.map((d, i) => (
+            {WEEK.map((d: string, i: number) => (
               <Text key={i} style={{ flex: 1, textAlign: "center", color: secondaryColor }}>{d.charAt(0)}</Text>
             ))}
           </View>

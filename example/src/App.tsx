@@ -1,12 +1,19 @@
+import { useState } from 'react';
 import { Text, View, StyleSheet } from 'react-native';
-import { multiply } from 'react-native-custom-datetimepicker';
-
-const result = multiply(3, 7);
+import { DatePicker } from 'react-native-custom-datetimepicker';
 
 export default function App() {
+
+  const [ datePickerVisible, setDatePickerVisible] = useState(false);
+
   return (
     <View style={styles.container}>
-      <Text>Result: {result}</Text>
+      <DatePicker modalVisible={datePickerVisible} onClose={() => {
+        setDatePickerVisible(false)
+      }}/>
+      <Text onPress={() => {
+        setDatePickerVisible(true);
+      }}> Open Date Picker </Text>
     </View>
   );
 }
